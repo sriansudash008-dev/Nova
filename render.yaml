@@ -1,0 +1,24 @@
+# Render Blueprint — one-click deploy of NOVA (API + frontend, single service)
+# Dashboard → New → Blueprint → point at this repo.
+
+services:
+  - type: web
+    name: nova
+    runtime: python
+    plan: free
+    buildCommand: pip install -r server/requirements.txt
+    startCommand: gunicorn -w 2 -b 0.0.0.0:$PORT --chdir server app:app
+    healthCheckPath: /api/health
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: "3.12"
+
+    # NOTE: free instances have ephemeral disks — nova.db resets on redeploy.
+    # Upgrade to a paid plan and uncomment for a persistent SQLite database:
+    # disk:
+    #   name: nova-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # envVars then also needs:  DB_PATH = /var/data/nova.db

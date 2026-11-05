@@ -43,7 +43,16 @@ No build step needed — the frontend is static vanilla HTML/CSS/JS.
 - **Dev/single dyno alternative:** `python server/app.py`
 - **Env vars:** `JWT_SECRET` (required), `PORT` (provided by most hosts), optionally `DB_PATH` — mount a volume so `nova.db` persists across redeploys.
 
-### API only (frontend hosted separately)
+### Split hosting (frontend on Netlify, backend on Render)
 
-Host `server/` anywhere, then serve `frontend/` from any static host. In `frontend/js/api.js`,
-set `window.NOVA_API_URL` (or edit `API_BASE`) to your backend, e.g. `https://your-api.onrender.com/api`.
+1. **Backend (Render):** deploy `server/` per the steps above → you get `https://your-app.onrender.com`.
+2. **Frontend (Netlify):** open `frontend/js/config.js` and set:
+   ```js
+   window.NOVA_API_URL = "https://your-app.onrender.com/api";
+   ```
+3. Drag the `frontend/` folder into Netlify (make sure `frontend/images/` with the 5 JPGs is included — canonical copies also live in `public/images/`).
+4. CORS is already open on the Flask side, so signups/logins/briefs from Netlify land in the Render SQLite database.
+
+**Images broken on the Render URL?** That means `frontend/images/*.jpg` never made it into the deploy
+(not committed to git). The server now falls back to `public/images/` automatically — just
+`git add -A && git commit -m "assets" && git push` and Render redeploys with everything.

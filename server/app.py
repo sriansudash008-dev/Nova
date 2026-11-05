@@ -192,19 +192,38 @@ def list_briefs():
 
 # ------------------------ serve the vanilla frontend ---------------------- #
 
+PUBLIC_DIR = Path(__file__).resolve().parent.parent / "public"
+
+
 @app.get("/")
 def index():
-    return send_from_directory(FRONTEND_DIR, "index.html")
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.is_file():
+        return send_from_directory(FRONTEND_DIR, "index.html")
+    return fail("Frontend not deployed with this service — API only.", 404)
 
 
 @app.get("/<path:path>")
 def spa(path: str):
     if path.startswith("api/") or path == "api":
         return fail("Not found.", 404)
+
+    # 1) primary: frontend/ (images/, css/, js/ …)
     target = FRONTEND_DIR / path
     if target.is_file():
         return send_from_directory(FRONTEND_DIR, path)
-    return send_from_directory(FRONTEND_DIR, "index.html")
+
+    # 2) fallback: public/ — keeps artwork working even if frontend/images
+    #    wasn't committed; public/images holds the same generated art.
+    alt = PUBLIC_DIR / path
+    if alt.is_file():
+        return send_from_directory(PUBLIC_DIR, path)
+
+    # 3) SPA fallback
+    index_file = FRONTEND_DIR / "index.html"
+    if index_file.is_file():
+        return send_from_directory(FRONTEND_DIR, "index.html")
+    return fail("Not found.", 404)
 
 
 if __name__ == "__main__":
